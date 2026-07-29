@@ -1,16 +1,42 @@
-# React + Vite
+# AI Destekli Görev ve Doküman Yönetim Sistemi (Frontend)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Bu proje, bir şirket içinde kullanılabilecek profesyonel bir görev ve proje yönetim panelinin **frontend** kısmıdır. React ile geliştirilmiştir ve backend (ASP.NET Core Web API) ile entegre çalışacak şekilde tasarlanmıştır.
 
-Currently, two official plugins are available:
+## Kullanılan Teknolojiler
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- React 19
+- React Router DOM 7
+- Bootstrap 5
+- Axios
+- Chart.js
 
-## React Compiler
+## Özellikler
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- JWT tabanlı kullanıcı girişi ve kayıt sistemi
+- Korumalı sayfalar (Protected Routes)
+- Proje ve görev yönetimi (CRUD işlemleri)
+- Dashboard üzerinde istatistik kartları ve grafikler
+- Responsive tasarım
 
-## Expanding the ESLint configuration
+## Kurulum
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+\`\`\`bash
+npm install
+npm run dev
+\`\`\`
+
+## Proje Yapısı
+
+\`\`\`
+src/
+  components/   → Tekrar kullanılabilir bileşenler (Navbar, Sidebar, ProtectedRoute)
+  context/      → Global state yönetimi (AuthContext)
+  data/         → Geçici/mock veri dosyaları
+  layouts/      → Sayfa düzeni bileşenleri (MainLayout)
+  pages/        → Uygulama sayfaları (Login, Dashboard, Projects, Tasks, vs.)
+  services/     → API bağlantı yapılandırması (Axios)
+\`\`\`
+
+## Geliştirme Durumu
+
+Bu proje ekip çalışmasıyla geliştirilmektedir. Backend kısmı ayrı bir ekip arkadaşı tarafından ASP.NET Core ile geliştirilmektedir.
