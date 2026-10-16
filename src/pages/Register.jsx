@@ -1,15 +1,24 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import api from "../services/api";
 
 function Register() {
-  const [name, setName] = useState("");
+  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log("Kayıt bilgileri:", { name, email, password });
-    // Backend hazır olduğunda burada Axios ile API'ye istek atacağız
+    setError("");
+
+    try {
+      await api.post("/Auth/register", { fullName, email, password });
+      navigate("/login", { state: { successMessage: "Kayıt başarılı! Şimdi giriş yapabilirsin." } });
+    } catch (err) {
+      setError("Kayıt başarısız. Bu email zaten kullanılıyor olabilir.");
+    }
   };
 
   return (
@@ -21,6 +30,8 @@ function Register() {
 
         <h4 className="text-center mb-4">Kayıt Ol</h4>
 
+        {error && <div className="alert alert-danger py-2">{error}</div>}
+
         <form onSubmit={handleSubmit}>
           <div className="mb-3">
             <label className="form-label">Ad Soyad</label>
@@ -28,8 +39,8 @@ function Register() {
               type="text"
               className="form-control"
               placeholder="Ad Soyad"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
             />
           </div>
 

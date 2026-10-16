@@ -1,23 +1,30 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import api from "../services/api";
 
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const successMessage = location.state?.successMessage;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
 
-    // Backend hazır olmadığı için şimdilik sahte bir giriş simüle ediyoruz.
-    // Backend hazır olduğunda burası api.post("/auth/login", { email, password }) olacak.
-    const fakeUser = { email };
-    const fakeToken = "sahte-jwt-token-12345";
+    try {
+      const response = await api.post("/Auth/login", { email, password });
+      const token = response.data; // backend token'ı düz metin olarak dönüyor
 
-    login(fakeUser, fakeToken);
-    navigate("/dashboard");
+      login({ email }, token);
+      navigate("/dashboard");
+    } catch (err) {
+      setError("Giriş başarısız. Email veya şifre hatalı olabilir.");
+    }
   };
 
   return (
@@ -26,6 +33,9 @@ function Login() {
         <h2 className="text-center text-primary mb-4">
           AI Task Management
         </h2>
+
+        {successMessage && <div className="alert alert-success py-2">{successMessage}</div>}
+        {error && <div className="alert alert-danger py-2">{error}</div>}
 
         <form onSubmit={handleSubmit}>
           <div className="mb-3">

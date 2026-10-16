@@ -1,86 +1,98 @@
-import { useState } from "react";
-import mockProjects from "../data/mockProjects";
-
-// Backend hazır olduğunda bu fonksiyon gerçek bir API çağrısına dönüşecek:
-// return api.post("/ai/summarize", { text }).then(res => res.data.summary);
-function fakeSummarizeAPI(text) {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const summary = text.split(" ").slice(0, 6).join(" ") + "...";
-      resolve(summary);
-    }, 1500);
-  });
-}
+import { useState, useEffect } from "react";
+import api from "../services/api";
 
 function Tasks() {
-  const [tasks, setTasks] = useState([
-    { id: 1, title: "Login sayfası tasarımı", status: "Tamamlandı", projectId: 1, description: "" },
-    { id: 2, title: "API bağlantısı kurulumu", status: "Devam Ediyor", projectId: 1, description: "" },
-    { id: 3, title: "Dashboard grafik entegrasyonu", status: "Bekliyor", projectId: 2, description: "" },
-  ]);
-
-  const [newTaskTitle, setNewTaskTitle] = useState("");
-  const [newTaskDescription, setNewTaskDescription] = useState("");
-  const [newTaskProjectId, setNewTaskProjectId] = useState(mockProjects[0]?.id || "");
+  const [tasks, setTasks] = useState([]);
+  const [projects, setProjects] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [newTitle, setNewTitle] = useState("");
+  const [newDescription, setNewDescription] = useState("");
+  const [newProjectId, setNewProjectId] = useState("");
   const [isSummarizing, setIsSummarizing] = useState(false);
 
-  const statusColors = {
-    "Bekliyor": "secondary",
-    "Devam Ediyor": "warning",
-    "Tamamlandı": "success",
+  useEffect(() => {
+    fetchAll();
+  }, []);
+
+  const fetchAll = async () => {
+    try {
+      const projectsRes = await api.get("/Project");
+      setProjects(projectsRes.data);
+
+      if (projectsRes.data.length > 0) {
+        setNewProjectId(projectsRes.data[0].id);
+      }
+
+      const taskLists = await Promise.all(
+        projectsRes.data.map((p) => api.get(`/Task/${p.id}`))
+      );
+      const allTasks = taskLists.flatMap((res) => res.data);
+      setTasks(allTasks);
+    } catch (error) {
+      console.error("Veriler yüklenemedi:", error);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const statusFlow = {
-    "Bekliyor": "Devam Ediyor",
-    "Devam Ediyor": "Tamamlandı",
-    "Tamamlandı": "Bekliyor",
-  };
-
-  const handleStatusChange = (taskId) => {
-    setTasks(
-      tasks.map((task) =>
-        task.id === taskId
-          ? { ...task, status: statusFlow[task.status] }
-          : task
-      )
-    );
-  };
-
-  const handleAddTask = (e) => {
+  const handleAddTask = async (e) => {
     e.preventDefault();
+    if (newTitle.trim() === "") return;
 
-    if (newTaskTitle.trim() === "") return;
-
-    const newTask = {
-      id: Date.now(),
-      title: newTaskTitle,
-      status: "Bekliyor",
-      projectId: Number(newTaskProjectId),
-      description: newTaskDescription,
-    };
-
-    setTasks([...tasks, newTask]);
-    setNewTaskTitle("");
-    setNewTaskDescription("");
-  };
-
-  const handleDeleteTask = (taskId) => {
-    setTasks(tasks.filter((task) => task.id !== taskId));
+    try {
+      await api.post("/Task", {
+        title: newTitle,
+        description: newDescription,
+        projectId: Number(newProjectId),
+      });
+      setNewTitle("");
+      setNewDescription("");
+      fetchAll();
+    } catch (error) {
+      console.error("Görev eklenemedi:", error);
+    }
   };
 
   const handleSummarize = async () => {
-    if (newTaskDescription.trim() === "") return;
+    if (newDescription.trim() === "") return;
 
     setIsSummarizing(true);
-    const summary = await fakeSummarizeAPI(newTaskDescription);
-    setNewTaskDescription(summary);
-    setIsSummarizing(false);
+    try {
+      const response = await api.post("/AI/summarize", { text: newDescription });
+      setNewDescription(response.data);
+    } catch (error) {
+      console.error("Özetleme başarısız:", error);
+    } finally {
+      setIsSummarizing(false);
+    }
+  };
+
+  const handleToggleComplete = async (task) => {
+    try {
+      await api.put(`/Task/${task.id}?isCompleted=${!task.isCompleted}`);
+      fetchAll();
+    } catch (error) {
+      console.error("Görev güncellenemedi:", error);
+    }
+  };
+
+  const handleDeleteTask = async (taskId) => {
+    try {
+      await api.delete(`/Task/${taskId}`);
+      fetchAll();
+    } catch (error) {
+      console.error("Görev silinemedi:", error);
+    }
   };
 
   const getProjectName = (projectId) => {
-    const project = mockProjects.find((p) => p.id === projectId);
-    return project ? project.name : "Bilinmeyen Proje";
+    const project = projects.find((p) => p.id === projectId);
+    return project ? project.title : "Bilinmeyen Proje";
   };
+
+  if (loading) {
+    return <p>Yükleniyor...</p>;
+  }
 
   return (
     <div>
@@ -93,19 +105,19 @@ function Tasks() {
               type="text"
               className="form-control"
               placeholder="Yeni görev başlığı"
-              value={newTaskTitle}
-              onChange={(e) => setNewTaskTitle(e.target.value)}
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
             />
           </div>
           <div className="col-md-4">
             <select
               className="form-select"
-              value={newTaskProjectId}
-              onChange={(e) => setNewTaskProjectId(e.target.value)}
+              value={newProjectId}
+              onChange={(e) => setNewProjectId(e.target.value)}
             >
-              {mockProjects.map((project) => (
+              {projects.map((project) => (
                 <option key={project.id} value={project.id}>
-                  {project.name}
+                  {project.title}
                 </option>
               ))}
             </select>
@@ -122,8 +134,8 @@ function Tasks() {
             className="form-control"
             rows="3"
             placeholder="Görev açıklaması (isteğe bağlı)"
-            value={newTaskDescription}
-            onChange={(e) => setNewTaskDescription(e.target.value)}
+            value={newDescription}
+            onChange={(e) => setNewDescription(e.target.value)}
           />
         </div>
 
@@ -131,7 +143,7 @@ function Tasks() {
           type="button"
           className="btn btn-outline-info btn-sm"
           onClick={handleSummarize}
-          disabled={isSummarizing || newTaskDescription.trim() === ""}
+          disabled={isSummarizing || newDescription.trim() === ""}
         >
           {isSummarizing ? "Özetleniyor..." : "🤖 AI ile Özetle"}
         </button>
@@ -152,15 +164,15 @@ function Tasks() {
               <td>{task.title}</td>
               <td>{getProjectName(task.projectId)}</td>
               <td>
-                <span className={`badge bg-${statusColors[task.status]}`}>
-                  {task.status}
+                <span className={`badge bg-${task.isCompleted ? "success" : "secondary"}`}>
+                  {task.isCompleted ? "Tamamlandı" : "Bekliyor"}
                 </span>
               </td>
               <td>
                 <div className="d-flex gap-2">
                   <button
                     className="btn btn-sm btn-outline-primary"
-                    onClick={() => handleStatusChange(task.id)}
+                    onClick={() => handleToggleComplete(task)}
                   >
                     Durumu Değiştir
                   </button>
